@@ -1,0 +1,41 @@
+# Vérifie que Gmail accepte les identifiants SMTP (secrets SMTP_USER et
+# SMTP_PASSWORD) utilisés par Supabase pour envoyer le code de connexion.
+# Se connecte à smtp.gmail.com:465 sans envoyer de mail.
+#
+# Les journaux d'Actions de ce dépôt sont publics : rien d'identifiant n'est
+# affiché, seulement la réponse du serveur et la forme des secrets (longueurs,
+# espaces), jamais leur valeur.
+name: Test SMTP Gmail
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  smtp:
+    name: Connexion à smtp.gmail.com
+    runs-on: ubuntu-latest
+    steps:
+      - name: Login SMTP
+        env:
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+        shell: python
+        run: |
+          import os, smtplib, ssl, sys
+          user = os.environ.get("SMTP_USER", "")
+          pwd = os.environ.get("SMTP_PASSWORD", "")
+          print(f"SMTP_USER : {len(user)} caractères, gmail.com : {user.strip().lower().endswith('@gmail.com')}, espaces autour : {user != user.strip()}")
+          print(f"SMTP_PASSWORD : {len(pwd)} caractères, espaces : {' ' in pwd}, retour à la ligne : {chr(10) in pwd}")
+          try:
+              with smtplib.SMTP_SSL("smtp.gmail.com", 465, context=ssl.create_default_context(), timeout=20) as s:
+                  s.login(user, pwd)
+              print("Gmail accepte les identifiants.")
+          except smtplib.SMTPAuthenticationError as e:
+              print(f"::error::Gmail refuse les identifiants : {e.smtp_code} {e.smtp_error.decode(errors='replace')}")
+              sys.exit(1)
+          except Exception as e:
+              print(f"::error::Connexion impossible : {type(e).__name__} {e}")
+              sys.exit(1)
