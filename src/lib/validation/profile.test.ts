@@ -37,6 +37,8 @@ describe("authErrorMessage", () => {
   it("traduit les codes connus et donne un message par défaut", () => {
     expect(authErrorMessage({ code: "invalid_credentials" })).toBe("Email ou mot de passe incorrect.");
     expect(authErrorMessage({ code: "email_exists" })).toContain("existe déjà");
-    expect(authErrorMessage({ code: "inconnu" })).toBe("Une erreur est survenue. Réessaie.");
+    expect(authErrorMessage({ code: "inconnu" })).toBe("Une erreur est survenue. Réessaie. (inconnu)");
+    expect(authErrorMessage({ status: 500 })).toBe("Une erreur est survenue. Réessaie. (HTTP 500)");
+    expect(authErrorMessage({})).toBe("Une erreur est survenue. Réessaie.");
   });
 });
