@@ -1,6 +1,6 @@
 import { t } from "@/i18n/fr";
 
-type AuthErrorLike = { code?: string | null; message?: string | null } | null | undefined;
+type AuthErrorLike = { code?: string | null; message?: string | null; status?: number | null } | null | undefined;
 
 const messages: Record<string, string> = t.auth.errors;
 
@@ -9,5 +9,7 @@ export function authErrorMessage(error: AuthErrorLike): string {
   const code = error?.code ?? "";
   if (code in messages) return messages[code];
   if (code === "email_exists") return messages.user_already_exists;
-  return messages.default;
+  // Erreur non traduite : garder le code (ou le statut) pour pouvoir la diagnostiquer.
+  const detail = code || (error?.status ? `HTTP ${error.status}` : "");
+  return detail ? `${messages.default} (${detail})` : messages.default;
 }
