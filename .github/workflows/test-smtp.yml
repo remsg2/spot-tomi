@@ -1,6 +1,6 @@
 # Vérifie que Gmail accepte les identifiants SMTP (secrets SMTP_USER et
 # SMTP_PASSWORD) utilisés par Supabase pour envoyer le code de connexion.
-# Se connecte à smtp.gmail.com:465 sans envoyer de mail.
+# Se connecte à smtp.gmail.com (465 puis 587) sans envoyer de mail.
 #
 # Les journaux d'Actions de ce dépôt sont publics : rien d'identifiant n'est
 # affiché, seulement la réponse du serveur et la forme des secrets (longueurs,
@@ -29,13 +29,23 @@ jobs:
           pwd = os.environ.get("SMTP_PASSWORD", "")
           print(f"SMTP_USER : {len(user)} caractères, gmail.com : {user.strip().lower().endswith('@gmail.com')}, espaces autour : {user != user.strip()}")
           print(f"SMTP_PASSWORD : {len(pwd)} caractères, espaces : {' ' in pwd}, retour à la ligne : {chr(10) in pwd}")
-          try:
-              with smtplib.SMTP_SSL("smtp.gmail.com", 465, context=ssl.create_default_context(), timeout=20) as s:
+          ok = False
+          for port in (465, 587):
+              step = "connexion"
+              try:
+                  if port == 465:
+                      s = smtplib.SMTP_SSL("smtp.gmail.com", port, context=ssl.create_default_context(), timeout=20)
+                  else:
+                      s = smtplib.SMTP("smtp.gmail.com", port, timeout=20)
+                      step = "EHLO"; s.ehlo()
+                      step = "STARTTLS"; s.starttls(context=ssl.create_default_context()); s.ehlo()
+                  step = "login"
                   s.login(user, pwd)
-              print("Gmail accepte les identifiants.")
-          except smtplib.SMTPAuthenticationError as e:
-              print(f"::error::Gmail refuse les identifiants : {e.smtp_code} {e.smtp_error.decode(errors='replace')}")
-              sys.exit(1)
-          except Exception as e:
-              print(f"::error::Connexion impossible : {type(e).__name__} {e}")
-              sys.exit(1)
+                  s.quit()
+                  print(f"Port {port} : Gmail accepte les identifiants.")
+                  ok = True
+              except smtplib.SMTPAuthenticationError as e:
+                  print(f"::error::Port {port} : Gmail refuse les identifiants : {e.smtp_code} {e.smtp_error.decode(errors='replace')}")
+              except Exception as e:
+                  print(f"::error::Port {port} : échec à l'étape {step} : {type(e).__name__} {e}")
+          sys.exit(0 if ok else 1)
