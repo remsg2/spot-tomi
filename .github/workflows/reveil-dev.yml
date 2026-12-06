@@ -1,0 +1,44 @@
+# Garde le projet Supabase de dev éveillé.
+#
+# Un projet Supabase gratuit est mis en pause après une semaine sans activité,
+# et le dev n'est sollicité que pendant les déploiements. Tous les 3 jours, ce
+# workflow lance `select 1` sur sa base via l'API de gestion (jeton
+# SUPABASE_ACCESS_TOKEN) : aucune donnée lue ni modifiée.
+# La prod n'en a pas besoin : la sauvegarde quotidienne s'y connecte déjà.
+#
+# Si le projet est déjà en pause, le job échoue avec la réponse de Supabase :
+# le réactiver depuis le tableau de bord (Resume project).
+name: Réveil Supabase dev
+
+on:
+  schedule:
+    - cron: "41 6 */3 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ping:
+    name: select 1 sur Supabase dev
+    runs-on: ubuntu-latest
+    environment: dev
+    steps:
+      - name: Requête sur la base de dev
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          REF: ${{ vars.SUPABASE_PROJECT_REF }}
+        run: |
+          response="$(curl -sS -X POST \
+            -H "Authorization: Bearer ${SUPABASE_ACCESS_TOKEN:?jeton manquant}" \
+            -H "Content-Type: application/json" \
+            --data '{"query":"select 1 as ok"}' \
+            -w '\n%{http_code}' \
+            "https://api.supabase.com/v1/projects/${REF:?ref manquante}/database/query")"
+          status="${response##*$'\n'}"
+          body="${response%$'\n'*}"
+          echo "HTTP $status : $body"
+          if [[ "$status" != 2* ]]; then
+            echo "::error::Supabase dev n'a pas répondu (HTTP $status). S'il est en pause, le réactiver depuis le tableau de bord."
+            exit 1
+          fi
