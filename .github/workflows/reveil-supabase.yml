@@ -1,14 +1,13 @@
-# Garde le projet Supabase de dev éveillé.
+# Garde les projets Supabase dev et prod éveillés.
 #
-# Un projet Supabase gratuit est mis en pause après une semaine sans activité,
-# et le dev n'est sollicité que pendant les déploiements. Tous les 3 jours, ce
-# workflow lance `select 1` sur sa base via l'API de gestion (jeton
-# SUPABASE_ACCESS_TOKEN) : aucune donnée lue ni modifiée.
-# La prod n'en a pas besoin : la sauvegarde quotidienne s'y connecte déjà.
+# Un projet Supabase gratuit est mis en pause après une semaine sans activité.
+# Tous les 3 jours, ce workflow lance `select 1` sur chaque base via l'API de
+# gestion (jeton SUPABASE_ACCESS_TOKEN et variable SUPABASE_PROJECT_REF de
+# chaque environnement) : aucune donnée lue ni modifiée.
 #
-# Si le projet est déjà en pause, le job échoue avec la réponse de Supabase :
+# Si un projet est déjà en pause, son job échoue avec la réponse de Supabase :
 # le réactiver depuis le tableau de bord (Resume project).
-name: Réveil Supabase dev
+name: Réveil Supabase
 
 on:
   schedule:
@@ -20,11 +19,15 @@ permissions:
 
 jobs:
   ping:
-    name: select 1 sur Supabase dev
+    name: select 1 sur Supabase ${{ matrix.env }}
     runs-on: ubuntu-latest
-    environment: dev
+    strategy:
+      fail-fast: false
+      matrix:
+        env: [dev, production]
+    environment: ${{ matrix.env }}
     steps:
-      - name: Requête sur la base de dev
+      - name: Requête sur la base
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           REF: ${{ vars.SUPABASE_PROJECT_REF }}
@@ -39,6 +42,6 @@ jobs:
           body="${response%$'\n'*}"
           echo "HTTP $status : $body"
           if [[ "$status" != 2* ]]; then
-            echo "::error::Supabase dev n'a pas répondu (HTTP $status). S'il est en pause, le réactiver depuis le tableau de bord."
+            echo "::error::Supabase ${{ matrix.env }} n'a pas répondu (HTTP $status). S'il est en pause, le réactiver depuis le tableau de bord."
             exit 1
           fi
