@@ -329,6 +329,65 @@ test.describe("publication d'un sticker (/dev/publish)", () => {
   }
 });
 
+test.describe("partage depuis « Sticker collé »", () => {
+  test.skip(isProduction, "banc d'essai réservé au développement");
+
+  test("feuille Partager : image de story préchargée, clair ou sombre, et lien à copier", async ({ page, context, browserName }) => {
+    test.skip(browserName !== "chromium", "presse-papiers Chromium");
+    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+    const themes: string[] = [];
+    // L'image vient du serveur (auteur connecté) : simulée ici, le banc d'essai n'a pas de session.
+    await page.route(/\/spots\/[^/]+\/story\?theme=(light|dark)$/, async (route) => {
+      themes.push(new URL(route.request().url()).searchParams.get("theme") ?? "");
+      await route.fulfill({ status: 200, contentType: "image/png", body: readFileSync("public/tomi/tomi-head.png") });
+    });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await chooseAndReview(page, GPS_PHOTO);
+    await page.getByLabel("Nom du lieu").fill("Panneau");
+    await page.getByRole("button", { name: "Coller le sticker" }).click();
+    await page.getByRole("button", { name: "Partager" }).click();
+
+    const sheet = page.getByTestId("share-sheet");
+    await expect(sheet.getByRole("heading", { name: "Partager ce sticker" })).toBeVisible();
+    await expect(sheet.getByTestId("story-preview")).toBeVisible();
+    expect(themes).toEqual(["light"]);
+    await sheet.getByRole("radio", { name: "Sombre" }).click();
+    await expect(sheet.getByRole("radio", { name: "Sombre" })).toHaveAttribute("aria-checked", "true");
+    await expect.poll(() => themes).toEqual(["light", "dark"]);
+    // Revenir au clair ne recharge pas l'image.
+    await sheet.getByRole("radio", { name: "Clair" }).click();
+    await expect(sheet.getByTestId("story-preview")).toBeVisible();
+    expect(themes).toEqual(["light", "dark"]);
+
+    const link = sheet.getByLabel("Lien du sticker");
+    await expect(link).toHaveValue(/\/spots\/[0-9a-f-]{36}$/);
+    await sheet.getByRole("button", { name: "Copier" }).click();
+    await expect(sheet.getByText("Lien copié")).toBeVisible();
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(await link.inputValue());
+
+    await sheet.getByRole("button", { name: "Fermer" }).click();
+    await expect(sheet).toBeHidden();
+  });
+
+  test("feuille Partager : image indisponible, nouvel essai possible", async ({ page }) => {
+    let calls = 0;
+    await page.route(/\/spots\/[^/]+\/story\?theme=/, async (route) => {
+      calls += 1;
+      if (calls === 1) return route.fulfill({ status: 500, body: "erreur" });
+      await route.fulfill({ status: 200, contentType: "image/png", body: readFileSync("public/tomi/tomi-head.png") });
+    });
+    await page.emulateMedia({ reducedMotion: "reduce", colorScheme: "light" });
+    await chooseAndReview(page, GPS_PHOTO);
+    await page.getByLabel("Nom du lieu").fill("Panneau");
+    await page.getByRole("button", { name: "Coller le sticker" }).click();
+    await page.getByRole("button", { name: "Partager" }).click();
+    const sheet = page.getByTestId("share-sheet");
+    await expect(sheet.getByText("L'image n'a pas pu être préparée.").first()).toBeVisible();
+    await sheet.getByRole("button", { name: "Réessayer" }).click();
+    await expect(sheet.getByTestId("story-preview")).toBeVisible();
+  });
+});
+
 test("/spots/new demande d'être connecté", async ({ page }) => {
   test.skip(!process.env.EXPECTED_SUPABASE_HOST, "proxy actif seulement avec Supabase configuré");
   await page.goto("/spots/new");

@@ -6,6 +6,7 @@ import { isSpotId } from "@/components/shell/routes";
 import { SpotSheet, SpotSheetSkeleton } from "@/components/spot/spot-sheet";
 import { tm } from "@/i18n/map.fr";
 import { formatPoints } from "@/lib/design/points";
+import { canShareStory } from "@/lib/share/access";
 import { toEditionOptions } from "@/lib/editions";
 import { DEFAULT_COMMENT_MAX } from "@/lib/publish/contract";
 import { getLikeInfo, getNearbySpots, getSpotEditInfo, getSpotPageData, getViewer } from "@/lib/spots/server";
@@ -36,6 +37,11 @@ export async function generateMetadata({ params }: PageProps<"/spots/[id]">): Pr
   const host = requestHeaders.get("x-forwarded-host") ?? requestHeaders.get("host");
   const protocol = requestHeaders.get("x-forwarded-proto") ?? "https";
   const url = host ? `${protocol}://${host}/spots/${spot.id}` : undefined;
+  // Carte de partage aux couleurs de l'édition ; sinon (pas encore publié) la photo.
+  const preview =
+    url && spot.status === "published"
+      ? { url: `${url}/apercu`, width: 1200, height: 630, alt: tm.spot.photoAlt(spot.name) }
+      : { url: spot.photoUrl, alt: tm.spot.photoAlt(spot.name) };
 
   return {
     title: spot.name,
@@ -48,9 +54,9 @@ export async function generateMetadata({ params }: PageProps<"/spots/[id]">): Pr
       description,
       url,
       locale: "fr_FR",
-      images: [{ url: spot.photoUrl, alt: tm.spot.photoAlt(spot.name) }],
+      images: [preview],
     },
-    twitter: { card: "summary_large_image", title: spot.name, description, images: [spot.photoUrl] },
+    twitter: { card: "summary_large_image", title: spot.name, description, images: [preview.url] },
   };
 }
 
@@ -66,8 +72,9 @@ async function SpotContent({ params }: Pick<PageProps<"/spots/[id]">, "params">)
   const { id } = await params;
   const spot = await loadSpot(id);
   if (!spot) notFound();
-  const { user } = await getViewer();
+  const { user, profile } = await getViewer();
   const isAuthor = user?.id === spot.authorId;
+  const storyEnabled = canShareStory({ id: user?.id ?? null, role: profile?.role ?? null }, spot);
   const published = spot.status === "published";
   const [like, nearby, editInfo, edit] = await Promise.all([
     published ? getLikeInfo(spot.id) : Promise.resolve({ count: 0, liked: false }),
@@ -79,6 +86,7 @@ async function SpotContent({ params }: Pick<PageProps<"/spots/[id]">, "params">)
     <SpotSheet
       spot={spot}
       viewerId={user?.id ?? null}
+      canShareStory={storyEnabled}
       extras={{ like, nearby, editInfo, editions: edit.editions, commentMax: edit.commentMax }}
     />
   );

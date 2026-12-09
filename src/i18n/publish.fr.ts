@@ -190,8 +190,6 @@ export const publishFr = {
     pointsLabel: "Détail des points",
     seeOnMap: "Voir sur la carte",
     share: "Partager",
-    shareCopied: "Lien copié",
-    shareTitle: (name: string) => `${name} · Spot Tomi`,
     another: "Coller un autre",
   },
 

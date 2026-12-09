@@ -1,0 +1,30 @@
+/** Partage d'un sticker : feuille Partager, image de story et aperçu de lien. */
+export const shareFr = {
+  sheet: {
+    title: "Partager ce sticker",
+    close: "Fermer",
+    previewAlt: (name: string) => `Story du sticker « ${name} »`,
+    preparing: "Préparation de l'image…",
+    previewFailed: "L'image n'a pas pu être préparée.",
+    retry: "Réessayer",
+    light: "Clair",
+    dark: "Sombre",
+    themeLabel: "Fond de la story",
+    linkLabel: "Lien du sticker",
+    copy: "Copier",
+    copied: "Lien copié",
+    copyFailed: "Copie impossible : sélectionne le lien à la main.",
+    linkHint: "Colle-le dans le sticker Lien de ta story.",
+    shareStory: "Partager en story",
+    download: "Télécharger l'image",
+    sendLink: "Envoyer le lien",
+    storyShared: "Lien copié : ajoute le sticker Lien dans ta story.",
+    shareFailed: "Impossible de partager l'image.",
+    others: "Ou sur",
+  },
+  image: {
+    by: (username: string) => `Spotté par @${username}`,
+    points: (points: string) => `+${points} pts`,
+    brand: "Spot Tomi",
+  },
+};

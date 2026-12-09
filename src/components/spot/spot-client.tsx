@@ -18,6 +18,7 @@ import type { EditionOption } from "@/lib/publish/pasted";
 import { ACCEPTED_PHOTO_TYPES } from "@/lib/publish/photo";
 import type { SpotEditInfo } from "@/lib/spots/server";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
+import { ShareSheet } from "./share-sheet";
 import { deleteSpot, reportSpot, setSpotFocus, toggleLike, updateSpot, type SpotActionState } from "./actions";
 
 /** Montre le sticker de la fiche sur la carte de droite (tablette et web). */
@@ -31,11 +32,30 @@ export function SpotFocus({ id, lng, lat }: { id: string; lng: number | null; la
   return null;
 }
 
-/** Partage par lien : feuille de partage du système, sinon copie du lien. */
-export function ShareButton({ name, className }: { name: string; className?: string }) {
+/**
+ * Partage : pour l'auteur ou un admin, la feuille Partager (image de story et
+ * lien) ; pour les autres, le lien par la feuille de partage du système, sinon
+ * copié.
+ */
+export function ShareButton({
+  name,
+  spotId,
+  story = false,
+  className,
+}: {
+  name: string;
+  spotId: string;
+  story?: boolean;
+  className?: string;
+}) {
   const [status, setStatus] = useState<string | null>(null);
+  const [sheetOpen, setSheetOpen] = useState(false);
 
   async function share() {
+    if (story) {
+      setSheetOpen(true);
+      return;
+    }
     const url = window.location.href;
     try {
       if (navigator.share) {
@@ -64,6 +84,7 @@ export function ShareButton({ name, className }: { name: string; className?: str
         </button>
         <HapticTouch onActivate={() => void share()} />
       </span>
+      {story && <ShareSheet open={sheetOpen} onClose={() => setSheetOpen(false)} spotId={spotId} name={name} />}
       <span role="status" aria-live="polite" className="sr-only">
         {status}
       </span>

@@ -208,7 +208,24 @@ test("métadonnées Open Graph pour le partage", async ({ page }) => {
     "content",
     "Ushuaïa, Argentine · par Remi · +120 pts",
   );
-  await expect(page.locator('meta[property="og:image"]')).toHaveAttribute("content", /spot-photos/);
+  // Carte de partage aux couleurs de l'édition (route /apercu), en 1200×630.
+  const image = page.locator('meta[property="og:image"]');
+  await expect(image).toHaveAttribute("content", new RegExp(`/spots/${USHUAIA_ID}/apercu$`));
+  await expect(page.locator('meta[property="og:image:width"]')).toHaveAttribute("content", "1200");
+  const response = await page.request.get(`/spots/${USHUAIA_ID}/apercu`);
+  expect(response.status()).toBe(200);
+  expect(response.headers()["content-type"]).toBe("image/png");
+  const png = await response.body();
+  expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1200, 630]);
+});
+
+test("image de story : réservée à l'auteur et aux admins", async ({ page }) => {
+  // Visiteur : 404, comme pour un sticker inconnu ; le bouton Partager garde le partage du lien.
+  expect((await page.request.get(`/spots/${USHUAIA_ID}/story`)).status()).toBe(404);
+  expect((await page.request.get("/spots/pas-un-identifiant/story")).status()).toBe(404);
+  expect((await page.request.get("/spots/00000000-0000-4000-8000-0000000000ff/apercu")).status()).toBe(404);
+  await page.goto(`/spots/${USHUAIA_ID}`);
+  await expect(page.getByTestId("share-sheet")).toHaveCount(0);
 });
 
 test("sticker inconnu : page introuvable", async ({ page }) => {
