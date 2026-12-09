@@ -92,6 +92,9 @@ export const fr = {
       `Compte créé. Confirme ton adresse avec le lien envoyé à ${email}.`,
     forgotPassword:
       "Mot de passe oublié ? Reçois un code par email pour te connecter, puis change ton mot de passe dans tes réglages.",
+    forgotPasswordNoEmail: "Mot de passe oublié ? Contacte un admin pour le réinitialiser.",
+    emailUnverifiedNotice:
+      "Pour l'instant, ton adresse email n'est pas vérifiée : aucun mail ne t'est envoyé. Vérifie bien qu'elle est juste, elle servira quand la vérification arrivera.",
     signOut: "Se déconnecter",
     loginCta: "Se connecter",
     myProfile: "Mon profil",
@@ -145,7 +148,9 @@ export const fr = {
       "Sur iPhone, Safari ne laisse pas un site faire vibrer le téléphone : un léger tic se fait sentir sur les filtres, « Coller le sticker », « Me localiser » et cet interrupteur. « Retour haptique système » doit être activé dans Réglages iPhone › Sons et vibrations.",
     vibrationsToggle: "Vibrations",
     password: "Mot de passe",
-    passwordIntro: "Définis ou change ton mot de passe pour te connecter sans lien par email.",
+    passwordIntro: "Change le mot de passe qui te sert à te connecter.",
+    emailUnverified: (email: string) =>
+      `Ton adresse ${email} n'est pas encore vérifiée : la vérification par email arrivera bientôt.`,
     passwordSave: "Changer le mot de passe",
     passwordSaved: "Mot de passe mis à jour.",
     deleteTitle: "Supprimer mon compte",

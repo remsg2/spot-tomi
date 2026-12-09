@@ -119,6 +119,10 @@ En production, la démo est **publique** (carte et classement).
 
 ## Comptes (Supabase Auth)
 
+- Pour l'instant, connexion par **email et mot de passe** seulement, sans vérification de
+  l'adresse (`mailer_autoconfirm`) : aucun email n'est envoyé, et l'app le signale à
+  l'inscription et dans les réglages. Le code par email est prêt mais désactivé
+  (`EMAIL_CODE_ENABLED` dans `src/lib/auth/providers.ts`) en attendant un service d'envoi.
 - Connexion par **mot de passe** ou par **code à 6 chiffres reçu par email** (`/login`). Le
   code se tape dans la page qui l'a demandé : il marche aussi dans l'app installée sur
   iPhone, dont le stockage est séparé de Safari (où s'ouvrent les liens des emails).

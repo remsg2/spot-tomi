@@ -13,6 +13,7 @@ import { ThemeSwitcher } from "@/components/theme/theme-switcher";
 import { HapticTouch, PrimaryButton } from "@/components/ui";
 import { t } from "@/i18n/fr";
 import { authErrorMessage } from "@/lib/auth/errors";
+import { EMAIL_CODE_ENABLED } from "@/lib/auth/providers";
 import { haptic, hapticsEnabled, hapticsSupported, setHapticsEnabled } from "@/lib/haptics";
 import { isAppleMobile } from "@/lib/platform";
 import { updateTheme, updateUsername } from "@/lib/profile/actions";
@@ -208,6 +209,9 @@ export function PasswordSection({ email }: { email: string }) {
   return (
     <Section title={t.settings.password}>
       <p className="text-sm text-muted">{t.settings.passwordIntro}</p>
+      {!EMAIL_CODE_ENABLED && email && (
+        <p className="rounded-[14px] border border-line bg-card p-3 text-sm">{t.settings.emailUnverified(email)}</p>
+      )}
       <form onSubmit={submit} className="flex flex-col gap-3">
         {/* Identifiant (invisible) : le gestionnaire de mots de passe enregistre le nouveau avec le bon compte. */}
         <input type="email" name="username" autoComplete="username" value={email} readOnly hidden />
