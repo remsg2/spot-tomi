@@ -9,6 +9,7 @@ import { haptic } from "@/lib/haptics";
 import type { PublishResult } from "@/lib/publish/contract";
 import { toPointLines } from "@/lib/publish/points";
 import { isPending } from "@/lib/publish/status";
+import { ShareSheet } from "@/components/spot/share-sheet";
 import { ArrowUpIcon } from "./icons";
 
 /** Gain de rang à afficher : seulement s'il y a progrès (ou entrée au classement). */
@@ -28,7 +29,7 @@ export function rankMessage(rank: PublishResult["rank"]): string | null {
 export function DoneStep({ result, onAnother }: { result: PublishResult; onAnother: () => void }) {
   const { spot, lines, rank } = result;
   const headingRef = useRef<HTMLHeadingElement>(null);
-  const [copied, setCopied] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
   const pending = isPending(spot.status);
   const band = pending ? tp.done.pendingBand : `+${formatPoints(spot.pointsTotal)}`;
   const pointLines = toPointLines(lines);
@@ -46,25 +47,6 @@ export function DoneStep({ result, onAnother }: { result: PublishResult; onAnoth
     const timers = Array.from({ length: lineCount }, (_, i) => window.setTimeout(() => haptic("selection"), 700 + i * 420));
     return () => timers.forEach((timer) => window.clearTimeout(timer));
   }, [lineCount]);
-
-  async function share() {
-    const url = `${window.location.origin}/spots/${spot.id}`;
-    const title = tp.done.shareTitle(spot.name);
-    if (typeof navigator.share === "function") {
-      try {
-        await navigator.share({ title, url });
-        return;
-      } catch (error) {
-        if (error instanceof DOMException && error.name === "AbortError") return;
-      }
-    }
-    try {
-      await navigator.clipboard.writeText(url);
-      setCopied(true);
-    } catch {
-      setCopied(false);
-    }
-  }
 
   const confetti = "absolute rounded-[2px]";
 
@@ -151,13 +133,14 @@ export function DoneStep({ result, onAnother }: { result: PublishResult; onAnoth
           ) : (
             <button
               type="button"
-              onClick={share}
+              onClick={() => setShareOpen(true)}
               className="h-14 flex-1 rounded-[18px] border-2 border-[#111111] bg-transparent px-3 text-[15px] font-bold focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#111111] dark:border-text dark:focus-visible:outline-text"
             >
-              <span aria-live="polite">{copied ? tp.done.shareCopied : tp.done.share}</span>
+              {tp.done.share}
             </button>
           )}
         </div>
+        {!pending && <ShareSheet open={shareOpen} onClose={() => setShareOpen(false)} spotId={spot.id} name={spot.name} />}
       </div>
     </div>
   );

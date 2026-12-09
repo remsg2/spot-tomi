@@ -18,6 +18,9 @@ const nextConfig: NextConfig = {
   outputFileTracingIncludes: {
     "/icons/*": ["./public/tomi/tomi.png", "./public/tomi/tomi-head.png"],
     "/favicon.ico": ["./public/tomi/tomi-head.png"],
+    // Images de partage (src/lib/share/images.tsx) : polices, Tomi, visuels d'édition.
+    "/spots/*/story": ["./src/assets/fonts/*.woff", "./public/tomi/*.png", "./public/editions/*.webp"],
+    "/spots/*/apercu": ["./src/assets/fonts/*.woff", "./public/tomi/*.png", "./public/editions/*.webp"],
   },
   generateBuildId: async () => buildId,
   env: {

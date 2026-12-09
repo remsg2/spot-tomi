@@ -34,11 +34,14 @@ export function isDemoPhoto(url: string): boolean {
 export function SpotSheet({
   spot,
   viewerId,
+  canShareStory = false,
   extras,
 }: {
   spot: SpotPageData;
   /** Utilisateur connecté (null : visiteur). */
   viewerId: string | null;
+  /** Auteur ou admin, sticker publié : le partage propose aussi l'image de story. */
+  canShareStory?: boolean;
   extras?: SpotSheetExtras;
 }) {
   const pending = spot.status !== "published";
@@ -91,7 +94,7 @@ export function SpotSheet({
         )}
         <div className="absolute inset-x-4 top-[calc(16px+env(safe-area-inset-top))] flex justify-between md:inset-x-3 md:top-3 md:justify-end">
           <BackLink href="/" label={tm.spot.close} icon="close" variant="floating" className="md:hidden" />
-          <ShareButton name={spot.name} />
+          <ShareButton name={spot.name} spotId={spot.id} story={canShareStory} />
         </div>
       </div>
 
