@@ -1,27 +1,48 @@
 "use client";
 
-import { useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
+import {
+  useState,
+  useSyncExternalStore,
+  type FormEvent,
+  type ReactNode,
+} from "react";
 import { PrimaryButton } from "@/components/ui";
 import { t } from "@/i18n/fr";
 import { authErrorMessage } from "@/lib/auth/errors";
-import { ENABLED_OAUTH_PROVIDERS, type OAuthProvider } from "@/lib/auth/providers";
+import {
+  EMAIL_CODE_ENABLED,
+  ENABLED_OAUTH_PROVIDERS,
+  type OAuthProvider,
+} from "@/lib/auth/providers";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import { emailSchema, passwordSchema } from "@/lib/validation/profile";
 
 const PROVIDER_ICONS: Record<OAuthProvider, ReactNode> = {
   google: (
     <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
-      <path fill="#EA4335" d="M12 10.2v3.9h5.5c-.2 1.3-1.6 3.9-5.5 3.9-3.3 0-6-2.7-6-6.1s2.7-6.1 6-6.1c1.9 0 3.1.8 3.8 1.5l2.6-2.5C16.8 3.3 14.6 2.3 12 2.3 6.6 2.3 2.3 6.6 2.3 12s4.3 9.7 9.7 9.7c5.6 0 9.3-3.9 9.3-9.5 0-.6-.1-1.1-.2-1.6H12z" />
+      <path
+        fill="#EA4335"
+        d="M12 10.2v3.9h5.5c-.2 1.3-1.6 3.9-5.5 3.9-3.3 0-6-2.7-6-6.1s2.7-6.1 6-6.1c1.9 0 3.1.8 3.8 1.5l2.6-2.5C16.8 3.3 14.6 2.3 12 2.3 6.6 2.3 2.3 6.6 2.3 12s4.3 9.7 9.7 9.7c5.6 0 9.3-3.9 9.3-9.5 0-.6-.1-1.1-.2-1.6H12z"
+      />
     </svg>
   ),
   apple: (
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+    <svg
+      width="20"
+      height="20"
+      viewBox="0 0 24 24"
+      fill="currentColor"
+      aria-hidden="true"
+    >
       <path d="M16.4 12.6c0-2.4 2-3.6 2.1-3.7-1.2-1.7-3-1.9-3.6-2-1.5-.2-3 .9-3.8.9-.8 0-2-.9-3.3-.9-1.7 0-3.3 1-4.2 2.5-1.8 3.1-.5 7.7 1.3 10.2.8 1.2 1.8 2.6 3.1 2.5 1.3-.1 1.7-.8 3.2-.8s1.9.8 3.2.8c1.3 0 2.2-1.2 3-2.4.9-1.4 1.3-2.7 1.3-2.8 0 0-2.4-.9-2.3-4.3zM14 5.4c.7-.8 1.2-2 1-3.1-1 0-2.2.7-2.9 1.5-.6.7-1.2 1.9-1 3 1.1.1 2.2-.6 2.9-1.4z" />
     </svg>
   ),
 };
 
-type Status = { kind: "idle" } | { kind: "pending" } | { kind: "error" | "info"; message: string };
+type Status =
+  | { kind: "idle" }
+  | { kind: "pending" }
+  | { kind: "error" | "info"; message: string };
 type Mode = "code" | "password";
 
 /**
@@ -72,9 +93,15 @@ const secondary =
  * Tous les retours passent par /auth/callback, qui vérifie le pseudo.
  */
 export function LoginForm({ next }: { next: string }) {
-  const storedMode = useSyncExternalStore(noSubscription, readStoredMode, () => null);
+  const storedMode = useSyncExternalStore(
+    noSubscription,
+    readStoredMode,
+    () => null,
+  );
   const [chosenMode, setMode] = useState<Mode | null>(null);
-  const mode: Mode = chosenMode ?? storedMode ?? DEFAULT_MODE;
+  const mode: Mode = EMAIL_CODE_ENABLED
+    ? (chosenMode ?? storedMode ?? DEFAULT_MODE)
+    : "password";
   const [status, setStatus] = useState<Status>({ kind: "idle" });
   /** Adresse à laquelle le code a été envoyé : la page attend alors le code. */
   const [codeSentTo, setCodeSentTo] = useState<string | null>(null);
@@ -120,13 +147,19 @@ export function LoginForm({ next }: { next: string }) {
 
   async function verifyCode(event: FormEvent<HTMLFormElement>, email: string) {
     event.preventDefault();
-    const token = String(new FormData(event.currentTarget).get("code") ?? "").replace(/\s/g, "");
+    const token = String(
+      new FormData(event.currentTarget).get("code") ?? "",
+    ).replace(/\s/g, "");
     if (!new RegExp(`^\\d{${CODE_LENGTH}}$`).test(token)) {
       setStatus({ kind: "error", message: t.auth.codeInvalid });
       return;
     }
     setStatus({ kind: "pending" });
-    const { error } = await getSupabaseBrowserClient().auth.verifyOtp({ email, token, type: "email" });
+    const { error } = await getSupabaseBrowserClient().auth.verifyOtp({
+      email,
+      token,
+      type: "email",
+    });
     if (error) {
       setStatus({ kind: "error", message: authErrorMessage(error) });
       return;
@@ -135,12 +168,18 @@ export function LoginForm({ next }: { next: string }) {
     goToCallback();
   }
 
-  async function submit(event: FormEvent<HTMLFormElement>, action: "code" | "signIn" | "signUp") {
+  async function submit(
+    event: FormEvent<HTMLFormElement>,
+    action: "code" | "signIn" | "signUp",
+  ) {
     event.preventDefault();
     const form = new FormData(event.currentTarget.form ?? event.currentTarget);
     const email = emailSchema.safeParse(String(form.get("email") ?? "").trim());
     if (!email.success) {
-      setStatus({ kind: "error", message: t.auth.errors.email_address_invalid });
+      setStatus({
+        kind: "error",
+        message: t.auth.errors.email_address_invalid,
+      });
       return;
     }
 
@@ -152,7 +191,9 @@ export function LoginForm({ next }: { next: string }) {
     const supabase = getSupabaseBrowserClient();
     setStatus({ kind: "pending" });
 
-    const password = passwordSchema.safeParse(String(form.get("password") ?? ""));
+    const password = passwordSchema.safeParse(
+      String(form.get("password") ?? ""),
+    );
     if (!password.success) {
       setStatus({ kind: "error", message: t.auth.errors.weak_password });
       return;
@@ -205,7 +246,10 @@ export function LoginForm({ next }: { next: string }) {
             ))}
           </div>
 
-          <div className="flex items-center gap-3 text-xs font-semibold text-muted" aria-hidden="true">
+          <div
+            className="flex items-center gap-3 text-xs font-semibold text-muted"
+            aria-hidden="true"
+          >
             <span className="h-px flex-1 bg-line" />
             {t.auth.or}
             <span className="h-px flex-1 bg-line" />
@@ -268,7 +312,9 @@ export function LoginForm({ next }: { next: string }) {
           id="connexion"
           method="post"
           className="flex flex-col gap-3"
-          onSubmit={(event) => submit(event, mode === "code" ? "code" : "signIn")}
+          onSubmit={(event) =>
+            submit(event, mode === "code" ? "code" : "signIn")
+          }
         >
           {/* « username » sur l'identifiant d'un formulaire de connexion : reconnu par les gestionnaires de mots de passe. */}
           <label className="flex flex-col gap-1.5 text-sm font-semibold">
@@ -301,7 +347,10 @@ export function LoginForm({ next }: { next: string }) {
                 aria-describedby="password-hint"
                 className={input}
               />
-              <span id="password-hint" className="text-xs font-normal text-muted">
+              <span
+                id="password-hint"
+                className="text-xs font-normal text-muted"
+              >
                 {t.auth.passwordHint}
               </span>
             </label>
@@ -320,7 +369,12 @@ export function LoginForm({ next }: { next: string }) {
                 type="button"
                 className={secondary}
                 disabled={pending}
-                onClick={(event) => submit(event as unknown as FormEvent<HTMLFormElement>, "signUp")}
+                onClick={(event) =>
+                  submit(
+                    event as unknown as FormEvent<HTMLFormElement>,
+                    "signUp",
+                  )
+                }
               >
                 {t.auth.signUp}
               </button>
@@ -339,20 +393,31 @@ export function LoginForm({ next }: { next: string }) {
       ) : null}
 
       <div className="flex flex-col gap-2 text-sm">
-        <button
-          type="button"
-          className="min-h-11 self-start font-semibold underline underline-offset-4"
-          onClick={() => {
-            const nextMode = mode === "code" ? "password" : "code";
-            setMode(nextMode);
-            storeMode(nextMode);
-            setCodeSentTo(null);
-            setStatus({ kind: "idle" });
-          }}
-        >
-          {mode === "code" ? t.auth.usePassword : t.auth.useCode}
-        </button>
-        {mode === "password" && <p className="text-muted">{t.auth.forgotPassword}</p>}
+        {EMAIL_CODE_ENABLED && (
+          <button
+            type="button"
+            className="min-h-11 self-start font-semibold underline underline-offset-4"
+            onClick={() => {
+              const nextMode = mode === "code" ? "password" : "code";
+              setMode(nextMode);
+              storeMode(nextMode);
+              setCodeSentTo(null);
+              setStatus({ kind: "idle" });
+            }}
+          >
+            {mode === "code" ? t.auth.usePassword : t.auth.useCode}
+          </button>
+        )}
+        {mode === "password" && (
+          <p className="text-muted">
+            {EMAIL_CODE_ENABLED
+              ? t.auth.forgotPassword
+              : t.auth.forgotPasswordNoEmail}
+          </p>
+        )}
+        {!EMAIL_CODE_ENABLED && (
+          <p className="text-muted">{t.auth.emailUnverifiedNotice}</p>
+        )}
       </div>
     </div>
   );
